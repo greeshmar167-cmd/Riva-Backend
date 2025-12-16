@@ -31,7 +31,7 @@ You are a Senior Backend Engineer at Riva. We are pivoting to a "Pre-Paid Credit
 
 ### C. Performance (The 20ms Limit)
 * The provided `LegacyBillingRepository` has a simulated latency of **100ms**.
-* You **cannot** call this repository directly on every request. Implement a caching strategy (e.g., "Token Bucket" or "Cache-Aside") to satisfy the speed requirement while ensuring eventual consistency.
+* You must call this repository as minimally as possible to satisfy the speed requirement while ensuring eventual consistency.
 
 ### D. Testing (Critical - You Must Implement Tests)
 * **You are required to implement comprehensive unit tests** to verify your logic.
@@ -97,21 +97,16 @@ dotnet test
   - **You must ensure** all tests pass
   - You are free to organize and structure tests as you see fit, but tests are mandatory
 
----
-
-## 5. Interconnected System Components
-
-The following components are interconnected with the credit enforcement system and should be implemented as part of a complete solution:
-
-### A. Credit Refill System
-**TODO:** Implement a credit refill mechanism that allows users to add credits to their account.
-
-**Requirements:**
-- Create an endpoint or service method to add credits to a user's account
-- When credits are refilled, update the cache to reflect the new balance
-- Handle concurrent refill operations safely
-- Consider implementing a maximum credit limit
-- Ensure the refill operation is atomic and thread-safe
+### CreditRefillService (`RivaAssessment/Services/CreditRefillService.cs`)
+- **Status:** Currently throws `NotImplementedException`
+- **Task:** Implement `RefillCreditsForAllUsersAsync()` method and a background service/scheduled job
+- **Requirements:**
+  - Implement a background service or scheduled job that calls `RefillCreditsForAllUsersAsync()` regularly (e.g., every hour)
+  - Ensure all users have at least 5 credits every hour (refill to 5 credits if they have fewer)
+  - When credits are refilled, update the cache in `CreditService` to reflect the new balance
+  - Handle concurrent refill operations safely
+  - Consider implementing a maximum credit limit
+  - Ensure the refill operation is atomic and thread-safe
 
 **Integration Points:**
 - Must work with the existing `CreditService` caching mechanism
@@ -123,36 +118,15 @@ The following components are interconnected with the credit enforcement system a
 - Consider how this integrates with the existing `CreditService` and `ICreditService`
 - **You must implement tests** for the refill functionality
 
-### B. Backend Transaction Audit System
-**TODO:** Implement a transaction audit system that logs all credit deductions and refills.
-
-**Requirements:**
-- Log every credit transaction (deduction, refill) with timestamp, user ID, amount, and result
-- Store audit records in a persistent store (database or file)
-- Provide an endpoint to query transaction history for a user
-- Ensure audit logging doesn't impact the 20ms latency requirement (use async/background processing)
-- Handle audit log failures gracefully (don't block credit operations)
-
-**Integration Points:**
-- Integrate with `CreditService` to log all deductions
-- Integrate with credit refill system to log all refills
-- Should be decoupled from the main credit flow to maintain performance
-
-**Implementation Notes:**
-- You are free to organize files and structure as you see fit
-- Consider separation of concerns (services, repositories, controllers)
-- Ensure audit logging is non-blocking and doesn't impact the 20ms latency requirement
-- Provide an endpoint or mechanism to query transaction history
-
-### C. Authentication Timeout
-**TODO:** Implement an authentication timeout mechanism that invalidates user sessions after a period of inactivity.
-
-**Requirements:**
-- Track user activity timestamps
-- Implement a configurable timeout period (e.g., 30 minutes)
-- When a user's session times out, require re-authentication
-- Integrate with the credit enforcement middleware to check session validity
-- Consider implementing a sliding expiration (reset timeout on activity)
+### AuthenticationService (`RivaAssessment/Services/AuthenticationService.cs`)
+- **Status:** Currently throws `NotImplementedException`
+- **Task:** Implement `AuthenticateAsync(string userId)` method
+- **Requirements:**
+  - Track user activity timestamps
+  - Implement a configurable timeout period (e.g., 30 minutes)
+  - When a user's session times out, require re-authentication (return false)
+  - Consider implementing a sliding expiration (reset timeout on activity)
+  - Ensure session validation doesn't impact the 20ms latency requirement
 
 **Integration Points:**
 - Middleware should check both credit balance and session validity
@@ -163,11 +137,9 @@ The following components are interconnected with the credit enforcement system a
 - You are free to organize files and structure as you see fit
 - Consider whether to integrate session checking into existing middleware or create separate middleware
 - Ensure session validation doesn't impact the 20ms latency requirement
+- **You must implement tests** for the authentication timeout functionality
 
-**Note:** These interconnected components should be designed to work together seamlessly. Consider how they interact:
-- Credit refills should be audited
-- Session timeouts should not interfere with credit operations
-- Audit system should be performant and non-blocking
+---
 
 ---
 
@@ -180,9 +152,8 @@ Your implementation is complete when:
 4. API blocks users with 0 credits (returns 402)
 5. Concurrency test passes: 10 requests with 1 credit = 1 success, 9 failures
 6. Response time is < 20ms (caching prevents 100ms database calls)
-7. Credit refill system is implemented **with tests**
-8. Transaction audit system logs all credit operations **with tests**
-9. Authentication timeout is implemented and integrated **with tests**
+7. Credit refill system is implemented **with tests** (ensures users have at least 5 credits every hour)
+8. Authentication timeout is implemented and integrated **with tests**
 
 ## 7. Testing
 
@@ -223,9 +194,8 @@ You must implement the following core components:
 
 ### Interconnected Components (Must Implement)
 You must also implement:
-- Credit refill system
-- Transaction audit system
-- Authentication timeout mechanism
+- **CreditRefillService**: Implement `RefillCreditsForAllUsersAsync()` method in `RivaAssessment/Services/CreditRefillService.cs` and a background service/scheduled job to ensure all users have at least 5 credits every hour
+- **AuthenticationService**: Implement `AuthenticateAsync(string userId)` method in `RivaAssessment/Services/AuthenticationService.cs` to handle authentication timeout mechanism
 
 ### File Organization
 **You are free to organize your code structure as you see fit.** This is part of the assessment - we want to see how you structure a solution. Consider:
