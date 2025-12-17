@@ -13,3 +13,4 @@ public interface ICreditRefillService
     /// <returns>A task representing the async operation</returns>
     Task RefillCreditsForAllUsersAsync();
 }
+

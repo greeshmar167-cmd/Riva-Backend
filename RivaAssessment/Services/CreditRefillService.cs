@@ -30,14 +30,7 @@ public class CreditRefillService : ICreditRefillService
 
     public async Task RefillCreditsForAllUsersAsync()
     {
-        // TODO: Implement credit refill logic:
-        // - Get all users (you may need to track active users or query from repository)
-        // - For each user, check their current credit balance
-        // - If user has fewer than 5 credits, refill to 5 credits
-        // - Update the cache in CreditService to reflect the new balance
-        // - Ensure operations are atomic and thread-safe
-        // - Handle concurrent refill operations safely
-        
         throw new NotImplementedException("CreditRefillService.RefillCreditsForAllUsersAsync must be implemented");
     }
 }
+

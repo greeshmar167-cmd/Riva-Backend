@@ -14,6 +14,6 @@ public interface IAuthenticationService
     /// Checks if the user's session is still valid based on activity timestamps and timeout period.
     /// </summary>
     /// <param name="userId">The user ID</param>
-    /// <returns>True if the user is authenticated and session is valid, false if session has timed out</returns>
-    Task<bool> AuthenticateAsync(string userId);
+    Task AuthenticateAsync(string userId);
 }
+

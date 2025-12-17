@@ -21,15 +21,9 @@ public class AuthenticationService : IAuthenticationService
         _logger = logger;
     }
 
-    public async Task<bool> AuthenticateAsync(string userId)
+    public async Task AuthenticateAsync(string userId)
     {
-        // TODO: Implement authentication and session validation:
-        // - Track user activity timestamps (store when user last accessed the system)
-        // - Check if user's session has timed out based on configurable timeout period
-        // - Update activity timestamp on successful authentication (sliding expiration)
-        // - Return true if session is valid, false if session has timed out
-        // - Ensure this operation is fast and doesn't impact the 20ms latency requirement
-        
         throw new NotImplementedException("AuthenticationService.AuthenticateAsync must be implemented");
     }
 }
+

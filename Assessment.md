@@ -48,6 +48,8 @@ The solution is already set up with:
 - **RivaAssessment**: Main API project (.NET 9)
 - **RivaAssessment.Tests**: Test project with xUnit (.NET 9)
 - **LegacyBillingRepository**: Provided repository that simulates slow database (100ms latency)
+  - **IMPORTANT:** The code in `ILegacyBillingRepository` and `LegacyBillingRepository` should NOT be adjusted. These classes are provided as-is.
+  - Available methods: `GetCreditsAsync`, `DeductCreditsAsync`, `SetCreditsAsync`
 - **CreditService**: Service class that needs implementation
 - **CreditEnforcementMiddleware**: Middleware class that needs implementation
 - **Test files**: Test class structures provided - **you must implement all test methods**
@@ -124,9 +126,10 @@ dotnet test
 - **Requirements:**
   - Track user activity timestamps
   - Implement a configurable timeout period (e.g., 30 minutes)
-  - When a user's session times out, require re-authentication (return false)
+  - When a user's session times out, require re-authentication (throw exception or handle appropriately)
   - Consider implementing a sliding expiration (reset timeout on activity)
   - Ensure session validation doesn't impact the 20ms latency requirement
+  - Method signature: `Task AuthenticateAsync(string userId)` (returns `Task`, not `Task<bool>`)
 
 **Integration Points:**
 - Middleware should check both credit balance and session validity
@@ -204,4 +207,7 @@ You must also implement:
 - Dependency injection setup
 - Code organization patterns that make sense for your implementation
 
-The only files you must modify are the existing starter files mentioned in the core requirements. For all new functionality, create files and organize them in a way that demonstrates good software architecture practices.
+**Important Notes:**
+- **You are free to add helper methods, helper classes, and modify existing code** where you feel appropriate to implement the requirements.
+- **Exception:** The code in `ILegacyBillingRepository` and `LegacyBillingRepository` should NOT be adjusted. These classes are provided as-is and must be used as specified.
+- The only files you must modify are the existing starter files mentioned in the core requirements. For all new functionality, create files and organize them in a way that demonstrates good software architecture practices.
