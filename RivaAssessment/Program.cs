@@ -12,8 +12,17 @@ builder.Services.AddSwaggerGen();
 // Register the legacy billing repository
 builder.Services.AddSingleton<ILegacyBillingRepository, LegacyBillingRepository>();
 
-// Register the credit service (you'll implement this)
-// builder.Services.AddSingleton<ICreditService, CreditService>();
+// Credit & refill services
+builder.Services.AddSingleton<ICreditService, CreditService>();
+builder.Services.AddSingleton<ICreditRefillService, CreditRefillService>();
+builder.Services.AddHostedService<CreditRefillBackgroundService>();
+
+// Authentication service with explicit timeout configuration
+builder.Services.AddSingleton<IAuthenticationService>(sp =>
+{
+    var logger = sp.GetRequiredService<ILogger<AuthenticationService>>();
+    return new AuthenticationService(logger, TimeSpan.FromMinutes(30));
+});
 
 var app = builder.Build();
 
@@ -28,19 +37,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// HTTPS redirection - disabled for development to allow Swagger on HTTP
-// Uncomment the line below if you set up HTTPS certificate: dotnet dev-certs https --trust
-// app.UseHttpsRedirection();
-
 // Register the Credit Enforcement Middleware
-// TODO: Uncomment and configure once you implement the middleware
-// app.UseMiddleware<CreditEnforcementMiddleware>();
-
-// Authorization - commented out since no authentication is configured
-// Uncomment if you add authentication later
-// app.UseAuthorization();
+app.UseMiddleware<CreditEnforcementMiddleware>();
 
 app.MapControllers();
-
 app.Run();
-

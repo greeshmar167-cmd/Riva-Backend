@@ -1,29 +1,48 @@
+using System.Collections.Concurrent;
+
 namespace RivaAssessment.Services;
 
 /// <summary>
 /// Authentication service implementation.
-/// 
-/// TODO: Implement this service to handle authentication timeout mechanism.
-/// 
-/// Requirements:
-/// 1. Track user activity timestamps
-/// 2. Implement a configurable timeout period (e.g., 30 minutes)
-/// 3. When a user's session times out, require re-authentication (return false)
-/// 4. Consider implementing a sliding expiration (reset timeout on activity)
-/// 5. Ensure session validation doesn't impact the 20ms latency requirement
 /// </summary>
 public class AuthenticationService : IAuthenticationService
 {
     private readonly ILogger<AuthenticationService> _logger;
 
-    public AuthenticationService(ILogger<AuthenticationService> logger)
+    // userId -> last activity timestamp (UTC)
+    private static readonly ConcurrentDictionary<string, DateTime> _userSessions = new();
+
+    // Configurable session timeout (default: 30 minutes)
+    private readonly TimeSpan _sessionTimeout;
+
+    public AuthenticationService(
+        ILogger<AuthenticationService> logger,
+        TimeSpan? sessionTimeout = null)
     {
         _logger = logger;
+        _sessionTimeout = sessionTimeout ?? TimeSpan.FromMinutes(30);
     }
 
-    public async Task AuthenticateAsync(string userId)
+    public Task AuthenticateAsync(string userId)
     {
-        throw new NotImplementedException("AuthenticationService.AuthenticateAsync must be implemented");
+        var now = DateTime.UtcNow;
+
+        if (_userSessions.TryGetValue(userId, out var lastActivity))
+        {
+            if (now - lastActivity > _sessionTimeout)
+            {
+                _userSessions.TryRemove(userId, out _);
+
+                _logger.LogWarning(
+                    "Authentication session expired for user {UserId}", userId);
+
+                throw new UnauthorizedAccessException("Session expired");
+            }
+        }
+
+        // Sliding expiration: update activity timestamp
+        _userSessions[userId] = now;
+
+        return Task.CompletedTask;
     }
 }
-

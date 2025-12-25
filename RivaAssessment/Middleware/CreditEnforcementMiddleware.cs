@@ -2,16 +2,6 @@ using RivaAssessment.Services;
 
 namespace RivaAssessment.Middleware;
 
-/// <summary>
-/// Middleware that enforces credit limits on every request.
-/// 
-/// Requirements:
-/// - Intercept every HTTP request
-/// - If user has credits: Deduct 1 and allow request to proceed
-/// - If user has 0 credits: Return 402 Payment Required
-/// - Must handle concurrency (race conditions)
-/// - Must add less than 20ms latency
-/// </summary>
 public class CreditEnforcementMiddleware
 {
     private readonly RequestDelegate _next;
@@ -25,14 +15,40 @@ public class CreditEnforcementMiddleware
         _logger = logger;
     }
 
-    public async Task InvokeAsync(HttpContext context, ICreditService creditService)
+    public async Task InvokeAsync(
+        HttpContext context,
+        ICreditService creditService,
+        IAuthenticationService authenticationService)
     {
-        // TODO: Implement the middleware
-        // - Extract user ID from X-User-Id header
-        // - Call creditService.TryDeductCreditAsync() to deduct credit
-        // - Return 402 if no credits available
-        // - Allow request to proceed if credit deducted
-        
+        if (!context.Request.Headers.TryGetValue("X-User-Id", out var userIdValues))
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsync("Missing X-User-Id header");
+            return;
+        }
+
+        var userId = userIdValues.ToString();
+
+        try
+        {
+            await authenticationService.AuthenticateAsync(userId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync("Session expired");
+            return;
+        }
+
+        var success = await creditService.TryDeductCreditAsync(userId);
+
+        if (!success)
+        {
+            context.Response.StatusCode = StatusCodes.Status402PaymentRequired;
+            await context.Response.WriteAsync("Insufficient credits");
+            return;
+        }
+
         await _next(context);
     }
 }

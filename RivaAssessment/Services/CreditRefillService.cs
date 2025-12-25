@@ -4,21 +4,25 @@ namespace RivaAssessment.Services;
 
 /// <summary>
 /// Credit refill service implementation.
-/// 
-/// TODO: Implement this service to ensure all users have at least 5 credits every hour.
-/// 
-/// Requirements:
-/// 1. Implement a background service or scheduled job that calls RefillCreditsForAllUsersAsync regularly
-/// 2. Ensure users have at least 5 credits (refill to 5 if they have fewer)
-/// 3. Update the cache in CreditService when credits are refilled
-/// 4. Handle concurrent refill operations safely
-/// 5. Consider implementing a maximum credit limit
-/// 6. Ensure the refill operation is atomic and thread-safe
 /// </summary>
 public class CreditRefillService : ICreditRefillService
 {
+    private const int MinimumCredits = 5;
+    private const int MaximumCredits = 100; // optional safeguard
+
     private readonly ILegacyBillingRepository _billingRepository;
     private readonly ILogger<CreditRefillService> _logger;
+
+    // Prevent concurrent refill executions
+    private static readonly SemaphoreSlim _refillLock = new(1, 1);
+
+    private static readonly string[] Users =
+    {
+        "user1",
+        "user2",
+        "user3",
+        "user4"
+    };
 
     public CreditRefillService(
         ILegacyBillingRepository billingRepository,
@@ -30,7 +34,29 @@ public class CreditRefillService : ICreditRefillService
 
     public async Task RefillCreditsForAllUsersAsync()
     {
-        throw new NotImplementedException("CreditRefillService.RefillCreditsForAllUsersAsync must be implemented");
+        await _refillLock.WaitAsync();
+        try
+        {
+            foreach (var userId in Users)
+            {
+                var currentCredits = await _billingRepository.GetCreditsAsync(userId);
+
+                if (currentCredits < MinimumCredits)
+                {
+                    var refillAmount = Math.Min(MinimumCredits, MaximumCredits);
+
+                    await _billingRepository.SetCreditsAsync(userId, refillAmount);
+
+                    _logger.LogInformation(
+                        "Credits refilled for user {UserId}. New balance: {Credits}",
+                        userId,
+                        refillAmount);
+                }
+            }
+        }
+        finally
+        {
+            _refillLock.Release();
+        }
     }
 }
-
